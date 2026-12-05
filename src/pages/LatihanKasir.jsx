@@ -1,172 +1,248 @@
-import { useState } from "react";
-
-const initialForm = {
-  namaBarang: "",
-  harga: "",
-  jumlah: 1,
-  uangDibayar: "",
-};
+import { useEffect, useState } from "react";
+import { getItems } from "../services/itemService";
 
 export default function LatihanKasir() {
-  const [form, setForm] = useState(initialForm);
+  const [daftarBarang, setDaftarBarang] = useState([]);
+  const [loadingBarang, setLoadingBarang] = useState(true);
+
+  const [barangTerpilih, setBarangTerpilih] = useState(null);
+  const [jumlah, setJumlah] = useState(1);
+  const [cash, setCash] = useState("");
+
   const [tagihan, setTagihan] = useState(null);
   const [error, setError] = useState("");
 
-  function handleChange(e) {
-    const { name, value } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  }
-
-  function handleBayar(e) {
-    e.preventDefault();
-
-    const hargaAngka = Number(form.harga);
-    const jumlahAngka = Number(form.jumlah);
-    const uangDibayarAngka = Number(form.uangDibayar);
-
-    if (!form.namaBarang.trim()) {
-      setError("Nama barang wajib diisi.");
-      return;
+  useEffect(() => {
+    async function loadBarang() {
+      setLoadingBarang(true);
+      try {
+        const data = await getItems();
+        setDaftarBarang(data);
+      } finally {
+        setLoadingBarang(false);
+      }
     }
-    if (isNaN(hargaAngka) || hargaAngka <= 0) {
-      setError("Harga barang harus lebih dari 0.");
-      return;
-    }
-    if (isNaN(jumlahAngka) || jumlahAngka <= 0) {
-      setError("Jumlah minimal 1.");
-      return;
-    }
-
-    const totalBayar = hargaAngka * jumlahAngka;
-    const adaDiskon = jumlahAngka > 1;
-    const nominalDiskon = adaDiskon ? totalBayar * 0.1 : 0;
-    const setelahDiskon = totalBayar - nominalDiskon;
-
-    if (form.uangDibayar === "" || isNaN(uangDibayarAngka)) {
-      setError("Uang dibayar (cash) wajib diisi.");
-      return;
-    }
-    if (uangDibayarAngka < setelahDiskon) {
-      setError(
-        `Uang cash kurang dari tagihan setelah diskon (${formatRupiah(setelahDiskon)}).`
-      );
-      return;
-    }
-
-    setError("");
-    setTagihan({
-      namaBarang: form.namaBarang.trim(),
-      harga: hargaAngka,
-      jumlah: jumlahAngka,
-      totalBayar,
-      adaDiskon,
-      nominalDiskon,
-      setelahDiskon,
-      cash: uangDibayarAngka,
-      kembaliUang: uangDibayarAngka - setelahDiskon,
-      waktu: new Date().toLocaleTimeString("id-ID"),
-    });
-  }
-
-  function handleReset() {
-    setForm(initialForm);
-    setTagihan(null);
-    setError("");
-  }
+    loadBarang();
+  }, []);
 
   const formatRupiah = (angka) =>
     new Intl.NumberFormat("id-ID", {
       style: "currency",
       currency: "IDR",
       maximumFractionDigits: 0,
-    }).format(angka);
+    }).format(angka || 0);
+
+  function handlePilihBarang(item) {
+    setBarangTerpilih(item);
+    setJumlah(1);
+    setCash("");
+    setTagihan(null);
+    setError("");
+  }
+
+  function handleBayar(e) {
+    e.preventDefault();
+
+    if (!barangTerpilih) {
+      setError("Silakan pilih barang dari tabel terlebih dahulu.");
+      return;
+    }
+
+    const hargaSatuan = Number(barangTerpilih.harga) || 0;
+    const jumlahAngka = Number(jumlah);
+    const cashAngka = Number(cash);
+
+    if (hargaSatuan <= 0) {
+      setError("Harga barang belum valid. Cek data barang.");
+      return;
+    }
+    if (isNaN(jumlahAngka) || jumlahAngka <= 0) {
+      setError("Jumlah barang minimal 1.");
+      return;
+    }
+
+    const totalBayar = hargaSatuan * jumlahAngka;
+    const adaDiskon = jumlahAngka > 1;
+    const nominalDiskon = adaDiskon ? totalBayar * 0.1 : 0;
+    const setelahDiskon = totalBayar - nominalDiskon;
+
+    if (cash === "" || isNaN(cashAngka)) {
+      setError("Cash (uang dibayar) wajib diisi.");
+      return;
+    }
+    if (cashAngka < setelahDiskon) {
+      setError(
+        `Cash kurang dari tagihan setelah diskon (${formatRupiah(setelahDiskon)}).`
+      );
+      return;
+    }
+
+    setError("");
+    setTagihan({
+      namaBarang: barangTerpilih.nama,
+      harga: hargaSatuan,
+      jumlah: jumlahAngka,
+      totalBayar,
+      adaDiskon,
+      nominalDiskon,
+      setelahDiskon,
+      cash: cashAngka,
+      kembaliUang: cashAngka - setelahDiskon,
+      waktu: new Date().toLocaleTimeString("id-ID"),
+    });
+  }
+
+  function handleReset() {
+    setBarangTerpilih(null);
+    setJumlah(1);
+    setCash("");
+    setTagihan(null);
+    setError("");
+  }
 
   return (
     <div>
-      <h2 className="h4 mb-3">Latihan Kasir: Diskon & Kembalian</h2>
+      <h2 className="h4 mb-3">Latihan Kasir (Pilih Barang dari JSON)</h2>
 
+      <div className="alert alert-info py-2 small mb-4">
+        Promo: Beli lebih dari 1 item (&gt; 1) otomatis dapat{" "}
+        <strong>diskon 10%</strong>.
+      </div>
+
+      {/* 1. Tabel Daftar Barang dari JSON */}
       <div className="card shadow-sm mb-4">
-        <div className="card-body">
-          <div className="alert alert-info py-2 small mb-3">
-            Promo: Beli lebih dari 1 item (&gt; 1) otomatis dapat{" "}
-            <strong>diskon 10%</strong>.
-          </div>
+        <div className="card-header bg-white fw-semibold">
+          Daftar Barang Tersedia
+        </div>
+        <div className="card-body p-0">
+          {loadingBarang ? (
+            <p className="text-muted p-3 mb-0">Memuat daftar barang...</p>
+          ) : (
+            <table className="table table-hover table-bordered mb-0 align-middle">
+              <thead className="table-light">
+                <tr>
+                  <th style={{ width: "55px" }}>#</th>
+                  <th>Nama Barang</th>
+                  <th>Kategori</th>
+                  <th>Harga</th>
+                  <th style={{ width: "110px" }}>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {daftarBarang.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="text-center text-muted py-3">
+                      Tidak ada data barang.
+                    </td>
+                  </tr>
+                ) : (
+                  daftarBarang.map((item, idx) => {
+                    const isSelected = barangTerpilih?.id === item.id;
+                    return (
+                      <tr
+                        key={item.id}
+                        className={isSelected ? "table-primary" : ""}
+                      >
+                        <td>{idx + 1}</td>
+                        <td className="fw-medium">{item.nama}</td>
+                        <td>{item.kategori || "-"}</td>
+                        <td>{formatRupiah(item.harga)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${
+                              isSelected ? "btn-success" : "btn-outline-primary"
+                            }`}
+                            onClick={() => handlePilihBarang(item)}
+                          >
+                            {isSelected ? "Dipilih" : "Pilih"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
 
+      {/* 2. Detail Barang Terpilih & Form Jumlah + Cash */}
+      <div className="card shadow-sm mb-4">
+        <div className="card-header bg-white fw-semibold">
+          Detail & Form Pembayaran
+        </div>
+        <div className="card-body">
           {error && (
             <div className="alert alert-danger py-2" role="alert">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleBayar} className="row g-3">
-            <div className="col-md-6">
-              <label className="form-label">Nama Barang</label>
-              <input
-                type="text"
-                name="namaBarang"
-                className="form-control"
-                value={form.namaBarang}
-                onChange={handleChange}
-              />
-            </div>
+          {!barangTerpilih ? (
+            <p className="text-muted mb-0">
+              Klik tombol <strong>Pilih</strong> pada salah satu barang di tabel
+              atas untuk melihat detail dan mengisi jumlah beli.
+            </p>
+          ) : (
+            <form onSubmit={handleBayar}>
+              <div className="p-3 bg-light rounded border mb-3">
+                <div className="row g-2">
+                  <div className="col-md-6">
+                    <small className="text-muted d-block">Barang Terpilih</small>
+                    <strong>{barangTerpilih.nama}</strong>
+                  </div>
+                  <div className="col-md-6">
+                    <small className="text-muted d-block">Harga Satuan</small>
+                    <strong>{formatRupiah(barangTerpilih.harga)}</strong>
+                  </div>
+                </div>
+              </div>
 
-            <div className="col-md-3">
-              <label className="form-label">Harga Barang (Rp)</label>
-              <input
-                type="number"
-                name="harga"
-                className="form-control"
-                min="0"
-                value={form.harga}
-                onChange={handleChange}
-              />
-            </div>
+              <div className="row g-3">
+                <div className="col-md-4">
+                  <label className="form-label">Jumlah Beli</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    min="1"
+                    value={jumlah}
+                    onChange={(e) => setJumlah(e.target.value)}
+                  />
+                </div>
 
-            <div className="col-md-3">
-              <label className="form-label">Jumlah</label>
-              <input
-                type="number"
-                name="jumlah"
-                className="form-control"
-                min="1"
-                value={form.jumlah}
-                onChange={handleChange}
-              />
-            </div>
+                <div className="col-md-4">
+                  <label className="form-label">Cash / Uang Dibayar (Rp)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    placeholder="Masukkan nominal cash"
+                    min="0"
+                    value={cash}
+                    onChange={(e) => setCash(e.target.value)}
+                  />
+                </div>
 
-            <div className="col-md-6">
-              <label className="form-label">Cash / Uang Dibayar (Rp)</label>
-              <input
-                type="number"
-                name="uangDibayar"
-                className="form-control"
-                placeholder="Contoh: 200000"
-                min="0"
-                value={form.uangDibayar}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div className="col-12 d-flex gap-2">
-              <button type="submit" className="btn btn-primary">
-                Bayar
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                onClick={handleReset}
-              >
-                Reset
-              </button>
-            </div>
-          </form>
+                <div className="col-md-4 d-flex align-items-end gap-2">
+                  <button type="submit" className="btn btn-primary">
+                    Bayar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={handleReset}
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
         </div>
       </div>
 
-      {/* Output setelah tombol Bayar diklik */}
+      {/* 3. Output Setelah Klik Bayar */}
       {tagihan && (
         <div className="card border-success shadow-sm">
           <div className="card-body">

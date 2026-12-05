@@ -1,4 +1,7 @@
 [
-  { "id": 1, "nama": "Produk A", "kategori": "Umum" },
-  { "id": 2, "nama": "Produk B", "kategori": "Khusus" }
+  { "id": 1, "nama": "Keyboard Mechanical", "kategori": "Aksesoris", "harga": 250000 },
+  { "id": 2, "nama": "Mouse Wireless", "kategori": "Aksesoris", "harga": 120000 },
+  { "id": 3, "nama": "Kabel HDMI 2m", "kategori": "Kabel", "harga": 50000 },
+  { "id": 4, "nama": "UTP", "kategori": "Kabel", "harga": 70000 },
+  { "id": 5, "nama": "Monitor", "kategori": "Kabel", "harga": 550000 }
 ]
