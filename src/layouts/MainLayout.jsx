@@ -4,7 +4,7 @@ import Sidebar from "./Sidebar";
 
 export default function MainLayout() {
   return (
-    <div className="d-flex flex-column min-vh-100">
+    <div class="container-fluid">
       <Header />
 
       <div className="d-flex flex-grow-1">

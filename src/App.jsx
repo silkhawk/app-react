@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
+import LatihanKasir from "./pages/LatihanKasir";
 import Dashboard from "./pages/Dashboard";
 import DataMaster from "./pages/DataMaster";
 import Pengaturan from "./pages/Pengaturan";
@@ -12,6 +13,7 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/data-master" element={<DataMaster />} />
           <Route path="/pengaturan" element={<Pengaturan />} />
+          <Route path="/latihan-kasir" element={<LatihanKasir />} />
         </Route>
       </Routes>
     </BrowserRouter>
