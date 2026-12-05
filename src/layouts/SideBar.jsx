@@ -8,6 +8,7 @@ export default function Sidebar() {
     { to: "/data-master", label: "Data Master" },
     { to: "/pengaturan", label: "Pengaturan" },
     { to: "/latihan-kasir", label: "Latihan Kasir" },
+    { to: "/latihan-props", label: "Latihan Props" },
   ];
 
   return (

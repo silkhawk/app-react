@@ -4,6 +4,10 @@ import LatihanKasir from "./pages/LatihanKasir";
 import Dashboard from "./pages/Dashboard";
 import DataMaster from "./pages/DataMaster";
 import Pengaturan from "./pages/Pengaturan";
+import LatihanProps from "./pages/LatihanProps";
+
+
+
 
 function App() {
   return (
@@ -14,6 +18,7 @@ function App() {
           <Route path="/data-master" element={<DataMaster />} />
           <Route path="/pengaturan" element={<Pengaturan />} />
           <Route path="/latihan-kasir" element={<LatihanKasir />} />
+          <Route path="/latihan-props" element={<LatihanProps />} />
         </Route>
       </Routes>
     </BrowserRouter>
