@@ -34,7 +34,10 @@ export async function createItem(payload) {
     saveStorage(updated);
     return newItem;
 }
-
+export async function resetItemsToJson() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(initialItems));
+  return [...initialItems];
+}
 // PUT /items/:id
 export async function updateItem(id, payload) {
     await delay(DELAY_MS);

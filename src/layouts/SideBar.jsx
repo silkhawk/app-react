@@ -9,6 +9,7 @@ export default function Sidebar() {
     { to: "/pengaturan", label: "Pengaturan" },
     { to: "/latihan-kasir", label: "Latihan Kasir" },
     { to: "/latihan-props", label: "Latihan Props" },
+    { to: "/latihan-reusable", label: "Latihan Reusable" }
   ];
 
   return (
